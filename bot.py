@@ -15,7 +15,7 @@ from urllib.parse import urljoin, urlsplit
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiogram import Bot, Dispatcher, F
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
+from aiogram.types import KeyboardButton, MenuButtonWebApp, Message, ReplyKeyboardMarkup, WebAppInfo
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 
 SHOP = "https://autooil-premium-60d60e.mythicberet5.chatgpt.site"
@@ -514,7 +514,32 @@ class Dialogue:
         return ""
 
 
-async def run_webhook(bot: Bot, dispatcher: Dispatcher) -> None:
+def miniapp_routes(app: web.Application, store: Store) -> None:
+    """Expose the Mini App assets and a same-origin view of the public catalogue."""
+    assets = Path(__file__).with_name("miniapp")
+
+    async def index(_request: web.Request) -> web.FileResponse:
+        return web.FileResponse(assets / "index.html", headers={"Cache-Control": "no-cache"})
+
+    async def catalog(_request: web.Request) -> web.Response:
+        try:
+            data = await store.call(0, "catalog")
+        except StoreError:
+            raise web.HTTPServiceUnavailable(text="Catalogue unavailable") from None
+        return web.json_response({"origin": store.origin, "products": data["products"]},
+                                 headers={"Cache-Control": "public, max-age=30"})
+
+    async def asset(request: web.Request) -> web.FileResponse:
+        return web.FileResponse(assets / request.match_info["filename"],
+                                headers={"Cache-Control": "no-cache"})
+
+    app.router.add_get("/app", index)
+    app.router.add_get("/app/", index)
+    app.router.add_get("/app/catalog", catalog)
+    app.router.add_get(r"/app/{filename:styles\.css|app\.js}", asset)
+
+
+async def run_webhook(bot: Bot, dispatcher: Dispatcher, catalog_store: Store | None = None) -> None:
     """Serve the Telegram endpoint and Render health check over one HTTP listener."""
     origin = (os.getenv("TELEGRAM_WEBHOOK_URL") or os.environ["RENDER_EXTERNAL_URL"]).rstrip("/")
     secret = os.environ["TELEGRAM_WEBHOOK_SECRET"]
@@ -525,6 +550,9 @@ async def run_webhook(bot: Bot, dispatcher: Dispatcher) -> None:
     async def register() -> None:
         await bot.set_webhook(origin + path, secret_token=secret, allowed_updates=["message"],
                               max_connections=1)
+        if catalog_store is not None:
+            await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(
+                text="Открыть каталог", web_app=WebAppInfo(url=origin + "/app/")))
 
     async def health(_request: web.Request) -> web.Response:
         return web.json_response({"status": "ok"})
@@ -532,6 +560,8 @@ async def run_webhook(bot: Bot, dispatcher: Dispatcher) -> None:
     dispatcher.startup.register(register)
     app = web.Application(client_max_size=128 * 1024)
     app.router.add_get("/healthz", health)
+    if catalog_store is not None:
+        miniapp_routes(app, catalog_store)
     SimpleRequestHandler(dispatcher, bot, handle_in_background=False,
                          secret_token=secret).register(app, path=path)
     setup_application(app, dispatcher, bot=bot)
@@ -568,7 +598,7 @@ async def main() -> None:
         dialogue = Dialogue(store, drafts, site, demo, allowlist)
         dispatcher.message.register(dialogue.handle, F.chat.type == "private")
         if os.getenv("TELEGRAM_TRANSPORT", "polling") == "webhook":
-            await run_webhook(bot, dispatcher)
+            await run_webhook(bot, dispatcher, Store(http, site, "", public=True))
         else:
             await dispatcher.start_polling(bot, handle_as_tasks=False, allowed_updates=["message"])
 

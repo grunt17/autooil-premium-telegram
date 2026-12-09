@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111414">
+  <title>AutoOil Premium — каталог масел</title>
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <link rel="stylesheet" href="/app/styles.css">
+  <script type="module" src="/app/app.js"></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="wordmark" href="#catalog" aria-label="AutoOil Premium — каталог">AUTO<span>OIL</span><small>PREMIUM</small></a>
+    <button class="subtle" type="button" data-request="question">Связаться</button>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <div class="hero-content">
+        <h1 id="headline">Масло для вашего авто</h1>
+        <p>Для двигателя и коробки передач. Подскажем, что подойдёт по допуску.</p>
+        <button class="primary" type="button" data-request="selection">Подобрать масло</button>
+      </div>
+    </section>
+    <section id="catalog" aria-labelledby="catalog-title">
+      <div class="section-title"><h2 id="catalog-title">Каталог масел</h2><span id="count" aria-live="polite"></span></div>
+      <div class="filters">
+        <div class="categories" aria-label="Категория масла">
+          <button type="button" data-category="engine" aria-pressed="true">Моторные</button>
+          <button type="button" data-category="atf" aria-pressed="false">АКПП</button>
+          <button type="button" data-category="mtf" aria-pressed="false">МКПП</button>
+        </div>
+        <label class="search"><span class="sr-only">Поиск масел</span><input id="query" type="search" placeholder="Марка, вязкость или допуск" autocomplete="off"></label>
+      </div>
+      <div id="catalog-status" role="status">Загружаем каталог…</div>
+      <div id="products" class="products"></div>
+    </section>
+  </main>
+  <nav class="dock" aria-label="Быстрые действия">
+    <a href="#catalog">Каталог</a><button type="button" data-request="selection">Подбор</button><button type="button" data-request="question">Заявка</button>
+  </nav>
+  <dialog id="details" aria-labelledby="details-title">
+    <div class="sheet-head"><h2 id="details-title"></h2><button class="close" type="button" data-close aria-label="Закрыть">×</button></div>
+    <div id="product-details"></div>
+    <button class="primary wide" id="ask-product" type="button">Оставить заявку по товару</button>
+  </dialog>
+  <dialog id="request" aria-labelledby="request-title">
+    <div class="sheet-head"><h2 id="request-title"></h2><button class="close" type="button" data-close aria-label="Закрыть">×</button></div>
+    <p id="request-product" class="selection" hidden></p>
+    <form id="request-form">
+      <div id="vehicle-fields">
+        <label>Что подбираем<select id="request-category" name="category"><option value="engine">Моторное масло</option><option value="atf">Масло для АКПП</option><option value="mtf">Масло для МКПП</option></select></label>
+        <label>Марка и модель<input name="vehicle" placeholder="Например, Toyota Camry" maxlength="80"></label>
+        <div class="pair">
+          <label>Год выпуска<input name="year" type="text" inputmode="numeric" pattern="[0-9]{4}" placeholder="2020" maxlength="4"></label>
+          <label id="power-label"><span>Двигатель или коробка</span><input name="power" maxlength="60" placeholder="Если знаете"></label>
+        </div>
+      </div>
+      <label><span id="note-label">Комментарий</span><textarea name="note" rows="3" maxlength="320" placeholder="Что уточнить?"></textarea></label>
+      <p class="handoff">Откроется чат магазина с готовым текстом. Нажмите «Отправить» в WhatsApp.</p>
+      <button class="primary wide" type="submit">Открыть WhatsApp</button>
+    </form>
+  </dialog>
+</body>
+</html>
