@@ -1,5 +1,11 @@
 const app = window.Telegram?.WebApp;
 const labels = { engine: 'Моторное масло', atf: 'Масло для АКПП', mtf: 'Масло для МКПП' };
+const verifiedImages = {
+  1: 'product-1.jpg', 2: 'product-2.png', 3: 'product-3.png',
+  4: 'product-4.jpg', 5: 'product-5.jpg', 6: 'product-6.jpg',
+  7: 'product-7.png', 9: 'product-9.jpg', 10: 'product-10.png',
+  11: 'product-11.jpg',
+};
 const currency = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 });
 const get = id => document.getElementById(id);
 const products = get('products');
@@ -9,7 +15,6 @@ const request = get('request');
 const form = get('request-form');
 const tabs = [...document.querySelectorAll('[data-category]')];
 let items = [];
-let shop;
 let category = 'engine';
 let selection = null;
 let requestType = 'selection';
@@ -31,13 +36,22 @@ function node(tag, className, value) {
 }
 
 function photo(item) {
-  const box = node('span', 'photo', 'Фото недоступно');
-  if (typeof item.image !== 'string' || !/^\/(assets|media)\//.test(item.image)) return box;
+  const box = node('span', 'photo');
+  const filename = verifiedImages[item.id];
+  if (!filename) {
+    box.classList.add('photo-pending');
+    box.textContent = 'Фото упаковки уточняется';
+    return box;
+  }
   const image = node('img');
-  image.src = new URL(item.image, shop);
-  image.alt = '';
+  image.src = `/app/images/${filename}`;
+  image.alt = `${item.name}, ${volume(item)}`;
   image.loading = 'lazy';
-  image.addEventListener('error', () => { box.textContent = 'Фото недоступно'; }, { once: true });
+  image.decoding = 'async';
+  image.addEventListener('error', () => {
+    box.classList.add('photo-pending');
+    box.textContent = 'Фото временно недоступно';
+  }, { once: true });
   box.replaceChildren(image);
   return box;
 }
@@ -91,7 +105,6 @@ async function load() {
     if (!response.ok) throw new Error('Catalog unavailable');
     const catalog = await response.json();
     items = catalog.products;
-    shop = catalog.origin;
     ready = true;
     render();
   } catch {

@@ -533,10 +533,15 @@ def miniapp_routes(app: web.Application, store: Store) -> None:
         return web.FileResponse(assets / request.match_info["filename"],
                                 headers={"Cache-Control": "no-cache"})
 
+    async def product_image(request: web.Request) -> web.FileResponse:
+        return web.FileResponse(assets / "images" / request.match_info["filename"],
+                                headers={"Cache-Control": "public, max-age=86400"})
+
     app.router.add_get("/app", index)
     app.router.add_get("/app/", index)
     app.router.add_get("/app/catalog", catalog)
     app.router.add_get(r"/app/{filename:styles\.css|app\.js}", asset)
+    app.router.add_get(r"/app/images/{filename:product-[0-9]+\.(?:png|jpg|webp)}", product_image)
 
 
 async def run_webhook(bot: Bot, dispatcher: Dispatcher, catalog_store: Store | None = None) -> None:
