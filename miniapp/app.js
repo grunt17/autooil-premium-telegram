@@ -12,6 +12,8 @@ const products = get('products');
 const status = get('catalog-status');
 const details = get('details');
 const request = get('request');
+const cart = get('cart');
+const basket = new Map(JSON.parse(localStorage.getItem('autooil-cart') || '[]'));
 const form = get('request-form');
 const tabs = [...document.querySelectorAll('[data-category]')];
 let items = [];
@@ -25,7 +27,7 @@ app?.expand();
 if (app?.isVersionAtLeast('6.1')) {
   app.setHeaderColor('#111414');
   app.setBackgroundColor('#111414');
-  app.BackButton.onClick(() => (request.open ? request : details).close());
+  app.BackButton.onClick(() => [request, details, cart].find(dialog => dialog.open)?.close());
 }
 
 function node(tag, className, value) {
@@ -81,7 +83,53 @@ function card(item) {
     get('product-details').replaceChildren(...body);
     show(details);
   });
-  return button;
+  const wrapper = node('span', 'card');
+  button.className = 'card-view';
+  button.style.cssText = 'background:transparent;border:0;color:inherit;text-align:left;padding:0;display:flex;flex-direction:column;flex:1;cursor:pointer';
+  const add = node('button', 'card-add', 'В корзину');
+  add.type = 'button';
+  add.addEventListener('click', () => addToCart(item));
+  wrapper.append(button, add);
+  return wrapper;
+}
+
+function saveCart() {
+  localStorage.setItem('autooil-cart', JSON.stringify([...basket]));
+  get('cart-count').textContent = [...basket.values()].reduce((sum, qty) => sum + qty, 0);
+  renderCart();
+}
+
+function addToCart(item) {
+  basket.set(item.id, Math.min(99, (basket.get(item.id) || 0) + 1));
+  saveCart();
+  app?.HapticFeedback?.notificationOccurred('success');
+}
+
+function renderCart() {
+  const lines = [...basket].map(([id, quantity]) => {
+    const item = items.find(product => product.id === Number(id));
+    if (!item) return null;
+    const row = node('div', 'cart-line');
+    row.append(node('span', '', `${item.name} · ${volume(item)} · ${currency.format(item.price * quantity)}`));
+    const controls = node('span', 'cart-controls');
+    for (const [label, change] of [['−', -1], ['+', 1]]) {
+      const control = node('button', '', label);
+      control.type = 'button';
+      control.setAttribute('aria-label', `${change > 0 ? 'Добавить' : 'Убрать'} ${item.name}`);
+      control.addEventListener('click', () => {
+        const next = quantity + change;
+        if (next <= 0) basket.delete(id); else basket.set(id, Math.min(99, next));
+        saveCart();
+      });
+      controls.append(control);
+      if (change < 0) controls.append(node('span', '', String(quantity)));
+    }
+    row.append(controls);
+    return row;
+  }).filter(Boolean);
+  get('cart-lines').replaceChildren(...(lines.length ? lines : [node('p', 'meta', 'Корзина пока пуста')]));
+  get('cart-total').textContent = lines.length ? `Товары: ${currency.format([...basket].reduce((sum, [id, qty]) => sum + (items.find(item => item.id === Number(id))?.price || 0) * qty, 0))}` : '';
+  get('checkout-form').hidden = !lines.length;
 }
 
 function render() {
@@ -106,6 +154,7 @@ async function load() {
     const catalog = await response.json();
     items = catalog.products;
     ready = true;
+    saveCart();
     render();
   } catch {
     const retry = node('button', 'subtle', 'Повторить');
@@ -152,11 +201,13 @@ for (const button of document.querySelectorAll('[data-request]')) {
   button.addEventListener('click', () => openRequest(button.dataset.request));
 }
 get('ask-product').addEventListener('click', () => openRequest('product', selection));
-for (const dialog of [details, request]) {
+get('add-detail').addEventListener('click', () => { addToCart(selection); details.close(); show(cart); });
+get('open-cart').addEventListener('click', () => show(cart));
+for (const dialog of [details, request, cart]) {
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => {
-    if (!request.open && !details.open && app?.isVersionAtLeast('6.1')) app.BackButton.hide();
+    if (![request, details, cart].some(item => item.open) && app?.isVersionAtLeast('6.1')) app.BackButton.hide();
   });
 }
 
@@ -182,6 +233,25 @@ form.addEventListener('submit', event => {
   contact.searchParams.set('text', text.join('\n'));
   if (app?.initData && app.isVersionAtLeast('6.1')) app.openLink(contact.href);
   else window.open(contact.href, '_blank', 'noopener,noreferrer');
+});
+
+get('checkout-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  const lines = [...basket].map(([id, qty]) => {
+    const item = items.find(product => product.id === Number(id));
+    return item ? `${item.name} ${volume(item)} — ${qty} шт. × ${currency.format(item.price)} = ${currency.format(qty * item.price)}` : null;
+  }).filter(Boolean);
+  if (!lines.length) return;
+  const total = [...basket].reduce((sum, [id, qty]) => sum + (items.find(item => item.id === Number(id))?.price || 0) * qty, 0);
+  const message = ['Здравствуйте! Заявка на заказ из мини-приложения AutoOil Premium:', ...lines,
+    `Сумма товаров: ${currency.format(total)} (доставка уточняется)`, `Имя: ${fields.customer.trim()}`,
+    `Телефон: ${fields.phone.trim()}`, `Получение: ${fields.delivery}`, `Оплата: ${fields.payment}`];
+  if (fields.note.trim()) message.push(`Комментарий: ${fields.note.trim()}`);
+  const link = new URL('https://wa.me/79950093945');
+  link.searchParams.set('text', message.join('\n'));
+  if (app?.initData && app.isVersionAtLeast('6.1')) app.openLink(link.href);
+  else window.open(link.href, '_blank', 'noopener,noreferrer');
 });
 
 load();

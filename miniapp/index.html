@@ -37,12 +37,26 @@
     </section>
   </main>
   <nav class="dock" aria-label="Быстрые действия">
-    <a href="#catalog">Каталог</a><button type="button" data-request="selection">Подбор</button><button type="button" data-request="question">Заявка</button>
+    <a href="#catalog">Каталог</a><button type="button" id="open-cart">Корзина <span id="cart-count">0</span></button><button type="button" data-request="selection">Подбор</button><button type="button" data-request="question">Заявка</button>
   </nav>
   <dialog id="details" aria-labelledby="details-title">
     <div class="sheet-head"><h2 id="details-title"></h2><button class="close" type="button" data-close aria-label="Закрыть">×</button></div>
     <div id="product-details"></div>
     <button class="primary wide" id="ask-product" type="button">Оставить заявку по товару</button>
+    <button class="subtle wide" id="add-detail" type="button">Добавить в корзину</button>
+  </dialog>
+  <dialog id="cart" aria-labelledby="cart-title">
+    <div class="sheet-head"><h2 id="cart-title">Корзина</h2><button class="close" type="button" data-close aria-label="Закрыть">×</button></div>
+    <div id="cart-lines"></div><p id="cart-total" class="price"></p>
+    <form id="checkout-form">
+      <label>Ваше имя<input name="customer" required maxlength="80" autocomplete="name"></label>
+      <label>Телефон для связи<input name="phone" required type="tel" inputmode="tel" maxlength="25" autocomplete="tel" pattern="[+()0-9 -]{10,25}"></label>
+      <label>Получение<select name="delivery"><option value="Самовывоз">Самовывоз</option><option value="Доставка — условия уточнить">Доставка — условия уточнить</option></select></label>
+      <label>Оплата<select name="payment"><option value="При получении">При получении</option><option value="По согласованию с магазином">По согласованию с магазином</option></select></label>
+      <label>Комментарий<textarea name="note" rows="2" maxlength="320" placeholder="Адрес доставки или пожелания"></textarea></label>
+      <p class="handoff">Это заявка на заказ. Оплата онлайн пока не подключена. В WhatsApp нажмите «Отправить»; магазин подтвердит наличие, итог и способ оплаты.</p>
+      <button class="primary wide" type="submit">Отправить заказ в WhatsApp</button>
+    </form>
   </dialog>
   <dialog id="request" aria-labelledby="request-title">
     <div class="sheet-head"><h2 id="request-title"></h2><button class="close" type="button" data-close aria-label="Закрыть">×</button></div>
