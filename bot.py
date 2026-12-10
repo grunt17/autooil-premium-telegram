@@ -557,7 +557,7 @@ async def run_webhook(bot: Bot, dispatcher: Dispatcher, catalog_store: Store | N
                               max_connections=1)
         if catalog_store is not None:
             await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(
-                text="Открыть каталог", web_app=WebAppInfo(url=origin + "/app/")))
+                text="Открыть каталог", web_app=WebAppInfo(url=origin + "/app/?v=cart-1")))
 
     async def health(_request: web.Request) -> web.Response:
         return web.json_response({"status": "ok"})
