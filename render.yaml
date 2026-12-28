@@ -9,6 +9,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.12
+      - key: TELEGRAM_ACTIVE
+        value: "0"
       - key: TELEGRAM_SITE_URL
         value: https://autooil-premium-60d60e.mythicberet5.chatgpt.site
       - key: TELEGRAM_PUBLIC_URL

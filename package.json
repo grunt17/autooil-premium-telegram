@@ -1,0 +1,8 @@
+{
+  "name": "autooil-premium-telegram-inbox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test cloudflare/worker.test.mjs"
+  }
+}

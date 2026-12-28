@@ -38,6 +38,8 @@ def clean(value: Any, limit: int) -> str:
 
 async def notify(request: web.Request) -> web.Response:
     """Accept authenticated website leads and forward them to the owner chat."""
+    if not request.app["active"]:
+        raise web.HTTPGone(text="Bot moved to Cloudflare")
     if not request.app["notify_secret"] or not request.app["admin_chat_id"]:
         raise web.HTTPServiceUnavailable(text="Notification destination is not configured")
     expected = "Bearer " + request.app["notify_secret"]
@@ -74,6 +76,8 @@ async def notify(request: web.Request) -> web.Response:
 
 async def webhook(request: web.Request) -> web.Response:
     """Answer /start; this bot has no catalog or customer order flow."""
+    if not request.app["active"]:
+        raise web.HTTPGone(text="Bot moved to Cloudflare")
     secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
     if not hmac.compare_digest(secret, request.app["webhook_secret"]):
         raise web.HTTPUnauthorized()
@@ -103,11 +107,12 @@ async def lifecycle(app: web.Application):
     """Register the Telegram webhook for the current deployment."""
     app["http"] = ClientSession(timeout=ClientTimeout(total=12))
     try:
-        await telegram_call(app, "setWebhook", {
-            "url": app["public_url"] + "/telegram",
-            "secret_token": app["webhook_secret"],
-            "allowed_updates": ["message"],
-        })
+        if app["active"]:
+            await telegram_call(app, "setWebhook", {
+                "url": app["public_url"] + "/telegram",
+                "secret_token": app["webhook_secret"],
+                "allowed_updates": ["message"],
+            })
         yield
     finally:
         await app["http"].close()
@@ -126,6 +131,7 @@ def create_app() -> web.Application:
     app["admin_chat_id"] = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "").strip()
     app["public_url"] = public_url
     app["site_url"] = site_url
+    app["active"] = os.getenv("TELEGRAM_ACTIVE", "0") == "1"
     app.cleanup_ctx.append(lifecycle)
     app.router.add_get("/healthz", health)
     app.router.add_post("/notify", notify)
