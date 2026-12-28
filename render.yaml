@@ -9,13 +9,15 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.12
-      - key: TELEGRAM_TRANSPORT
-        value: webhook
-      - key: TELEGRAM_MODE
-        value: catalog
       - key: TELEGRAM_SITE_URL
         value: https://autooil-premium-60d60e.mythicberet5.chatgpt.site
+      - key: TELEGRAM_PUBLIC_URL
+        value: https://autooil-premium-telegram.onrender.com
       - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ADMIN_CHAT_ID
+        sync: false
+      - key: SITE_NOTIFY_SECRET
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
         generateValue: true
